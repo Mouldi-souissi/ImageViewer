@@ -13,91 +13,53 @@ Image Viewer is a lightweight Windows desktop image viewer built with C++17 and 
 
 Supported input formats: JPG, JPEG, PNG, BMP, GIF, TIF, and TIFF.
 
-## Build
+## Downloads
 
-All builds require CMake 3.25 or newer and wxWidgets 3.2 built with static libraries and installed with its CMake package configuration. Build or install wxWidgets for the same operating system and architecture as the application; do not reuse a package built for another target.
+Prebuilt Windows executables are published on the [GitHub Releases](https://github.com/Mouldi-souissi/ImageViewer/releases) page when available.
 
-The project currently documents these targets:
+## Build on Windows
 
-| Operating system | Architecture |
-| --- | --- |
-| Windows | ARM64 |
-| Windows | x64 |
-| Windows | x86 |
-| Linux | x64 |
-| Linux | ARM64 |
+Builds require CMake 3.25 or newer, Visual Studio Build Tools with the matching C++ target tools, and a static wxWidgets 3.2 installation for the target architecture. ARM64 and x64 libraries are not interchangeable.
 
-### Windows
+### ARM64
 
-Install Visual Studio or Visual Studio Build Tools with the C++ workload and the compiler toolchain for the target architecture. Open a matching Visual Studio Developer Command Prompt, and ensure the wxWidgets 3.2 CMake package is installed for that same architecture.
-
-#### ARM64
-
-The included `arm64-release` preset reads the wxWidgets package path from the `WXWIDGETS_DIR` environment variable. Set it to the directory containing `wxWidgetsConfig.cmake` before configuring, for example:
+Open an ARM64 Visual Studio Developer Command Prompt and set `WXWIDGETS_DIR` to the directory containing `wxWidgetsConfig.cmake`. For the installation used by this project:
 
 ```bat
-set WXWIDGETS_DIR=C:\path\to\wxWidgets\lib\cmake\wxWidgets-3.2
-```
-
-From an ARM64 Developer Command Prompt:
-
-```bat
+set WXWIDGETS_DIR=C:\dev\wxWidgets-install-arm64\lib\cmake\wxWidgets-3.2
 cmake --preset arm64-release
 cmake --build --preset arm64-release
 ```
 
 The executable is `build\arm64-release\ImageViewer.exe`. The included `Open-ImageViewer-ARM64.cmd` initializes the ARM64 toolchain and opens the project in VS Code.
 
-#### x64 and x86
+### x64
 
-From the corresponding x64 or x86 Developer Command Prompt, configure and build with the matching wxWidgets package path:
+The current ARM64 development setup does not include the x64 Windows SDK libraries or an x64 wxWidgets package, so it cannot produce a working x64 executable as configured. To build x64, install the x64 MSVC and Windows SDK components. From an x64-target Visual Studio Developer Command Prompt, build and install static wxWidgets 3.2 for x64:
+
+```bat
+cmake -S C:\path\to\wxWidgets -B C:\path\to\wxWidgets-build-x64 ^
+  -G "NMake Makefiles" ^
+  -DCMAKE_BUILD_TYPE=Release ^
+  -DwxBUILD_SHARED=OFF ^
+  -DwxBUILD_INSTALL=ON ^
+  -DwxBUILD_SAMPLES=OFF ^
+  -DwxBUILD_TESTS=OFF ^
+  -DwxBUILD_DEMOS=OFF ^
+  -DCMAKE_INSTALL_PREFIX=C:\path\to\wxWidgets-install-x64
+
+cmake --build C:\path\to\wxWidgets-build-x64 --parallel
+cmake --install C:\path\to\wxWidgets-build-x64
+```
+
+Then configure and build ImageViewer against the installed x64 package:
 
 ```bat
 cmake -S . -B build\windows-x64 -G "NMake Makefiles" ^
   -DCMAKE_BUILD_TYPE=Release ^
-  -DwxWidgets_DIR="C:\path\to\wxWidgets-x64\lib\cmake\wxWidgets-3.2"
+  -DwxWidgets_DIR=C:\path\to\wxWidgets-install-x64\lib\cmake\wxWidgets
+
 cmake --build build\windows-x64
 ```
 
-For x86, use an x86 Developer Command Prompt and change both the build directory and wxWidgets path:
-
-```bat
-cmake -S . -B build\windows-x86 -G "NMake Makefiles" ^
-  -DCMAKE_BUILD_TYPE=Release ^
-  -DwxWidgets_DIR="C:\path\to\wxWidgets-x86\lib\cmake\wxWidgets-3.2"
-cmake --build build\windows-x86
-```
-
-The executables are `build\windows-x64\ImageViewer.exe` and `build\windows-x86\ImageViewer.exe`, respectively.
-
-### Linux x64
-
-On an x64 Linux system, install a C++17 compiler, CMake 3.25 or newer, and wxWidgets 3.2 development libraries that provide the CMake package configuration. Configure `wxWidgets_DIR` to the directory containing `wxWidgetsConfig.cmake`:
-
-```sh
-cmake -S . -B build/linux-x64 \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DwxWidgets_DIR=/path/to/wxWidgets/lib/cmake/wxWidgets-3.2
-cmake --build build/linux-x64 --parallel
-```
-
-The executable is `build/linux-x64/ImageViewer`.
-
-### Linux ARM64
-
-On an ARM64 Linux system with a native ARM64 C++ compiler, CMake, and ARM64 wxWidgets 3.2 development package installed, build natively:
-
-```sh
-cmake -S . -B build/linux-arm64 \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DwxWidgets_DIR=/path/to/wxWidgets/lib/cmake/wxWidgets-3.2
-cmake --build build/linux-arm64 --parallel
-```
-
-The executable is `build/linux-arm64/ImageViewer`. Cross-compiling from another host additionally requires a CMake toolchain file and an ARM64 wxWidgets package; this project does not include a cross-compilation toolchain file.
-
-## GitHub Actions builds
-
-The [Build workflow](.github/workflows/build.yml) builds Windows ARM64, x64, and x86, plus Linux x64 and ARM64, on pushes, pull requests, or manual dispatch. Each platform's executable is uploaded as a separate workflow artifact for 30 days.
-
-To publish a Windows ARM64 release, push a version tag such as `v1.0.0`. The workflow builds `ImageViewer-windows-arm64.exe` and attaches it to a GitHub Release without waiting for the other platform builds.
+The executable is `build\windows-x64\ImageViewer.exe`. Use an x64-target developer prompt and x64 wxWidgets libraries; ARM64 libraries cannot be linked into an x64 executable.
