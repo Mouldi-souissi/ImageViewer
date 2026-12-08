@@ -1,0 +1,23 @@
+
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "arm64-release",
+      "displayName": "ARM64 Release",
+      "generator": "NMake Makefiles",
+      "binaryDir": "${sourceDir}/build/arm64-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "wxWidgets_DIR": "$env{WXWIDGETS_DIR}",
+        "wxWidgets_USE_STATIC": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "arm64-release",
+      "configurePreset": "arm64-release"
+    }
+  ]
+}

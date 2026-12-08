@@ -1,0 +1,48 @@
+
+# Build output
+build/
+out/
+cmake-build-*/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+build.ninja
+.ninja_deps
+.ninja_log
+compile_commands.json
+CMakeUserPresets.json
+
+# Visual Studio generated files
+.vs/
+*.suo
+*.user
+*.sln.docstates
+
+# Compiled binaries and intermediate files
+*.exe
+*.dll
+*.so
+*.so.*
+*.a
+*.lib
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.pch
+*.idb
+*.ipch
+
+# Debug and temporary files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# VS Code local workspace settings
+.vscode/
