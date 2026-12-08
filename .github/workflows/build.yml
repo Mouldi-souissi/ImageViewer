@@ -13,6 +13,7 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.platform }}
+    if: "!startsWith(github.ref, 'refs/tags/v')"
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -24,9 +25,6 @@ jobs:
           - platform: windows-x86
             runner: windows-2022
             architecture: Win32
-          - platform: windows-arm64
-            runner: windows-11-arm
-            architecture: ARM64
           - platform: linux-x64
             runner: ubuntu-24.04
           - platform: linux-arm64
@@ -127,10 +125,68 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  build-windows-arm64:
+    name: windows-arm64
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout ImageViewer
+        uses: actions/checkout@v4
+
+      - name: Checkout wxWidgets
+        uses: actions/checkout@v4
+        with:
+          repository: wxWidgets/wxWidgets
+          ref: v3.2.8
+          path: wxWidgets
+          submodules: recursive
+
+      - name: Build Windows ARM64 application
+        shell: pwsh
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP "wxWidgets"
+          cmake -S wxWidgets -B wxWidgets-build `
+            -A ARM64 `
+            -DwxBUILD_SHARED=OFF `
+            -DwxBUILD_INSTALL=ON `
+            -DwxBUILD_SAMPLES=OFF `
+            -DwxBUILD_TESTS=OFF `
+            -DwxBUILD_DEMOS=OFF `
+            "-DCMAKE_INSTALL_PREFIX=$prefix"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cmake --build wxWidgets-build --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cmake --install wxWidgets-build --config Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $wxConfig = Get-ChildItem -Path $prefix -Filter wxWidgetsConfig.cmake -Recurse | Select-Object -First 1
+          if (-not $wxConfig) { throw "wxWidgetsConfig.cmake was not installed." }
+
+          cmake -S . -B build-app `
+            -A ARM64 `
+            -DCMAKE_BUILD_TYPE=Release `
+            "-DwxWidgets_DIR=$($wxConfig.DirectoryName)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cmake --build build-app --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Copy-Item build-app\Release\ImageViewer.exe "artifacts\ImageViewer-windows-arm64.exe"
+
+      - name: Upload Windows ARM64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageViewer-windows-arm64
+          path: artifacts/ImageViewer-windows-arm64.exe
+          if-no-files-found: error
+          retention-days: 30
+
   release:
-    name: Publish release assets
+    name: Publish Windows ARM64 release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: build-windows-arm64
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -141,11 +197,10 @@ jobs:
       - name: Download platform builds
         uses: actions/download-artifact@v4
         with:
-          pattern: ImageViewer-*
+          name: ImageViewer-windows-arm64
           path: release-assets
-          merge-multiple: true
 
-      - name: Create GitHub release
+      - name: Create GitHub release with ARM64 executable
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

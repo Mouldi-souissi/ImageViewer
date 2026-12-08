@@ -100,4 +100,4 @@ The executable is `build/linux-arm64/ImageViewer`. Cross-compiling from another 
 
 The [Build workflow](.github/workflows/build.yml) builds Windows ARM64, x64, and x86, plus Linux x64 and ARM64, on pushes, pull requests, or manual dispatch. Each platform's executable is uploaded as a separate workflow artifact for 30 days.
 
-To publish downloadable binaries on GitHub, push a version tag such as `v1.0.0`. After all platform builds pass, the workflow creates a GitHub Release and attaches each build.
+To publish a Windows ARM64 release, push a version tag such as `v1.0.0`. The workflow builds `ImageViewer-windows-arm64.exe` and attaches it to a GitHub Release without waiting for the other platform builds.
